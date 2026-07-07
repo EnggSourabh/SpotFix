@@ -17,9 +17,7 @@ const schema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
-// ----------------------
-// Small UI helpers
-// ----------------------
+// ─── Field defined at module scope — prevents remount on every keystroke ───
 const Field = ({ label, icon: Icon, children, error }) => (
   <div className="space-y-1">
     <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-200">
@@ -37,7 +35,6 @@ const Field = ({ label, icon: Icon, children, error }) => (
   </div>
 );
 
-
 export default function Login() {
   const {user, setUser} = useContext(UserContext);
   const navigate  =useNavigate();
@@ -46,7 +43,14 @@ export default function Login() {
     handleSubmit,
     formState: { errors, isSubmitting, isValid },
     reset,
-  } = useForm({ resolver: zodResolver(schema), mode: "onChange" });
+  } = useForm({ 
+    resolver: zodResolver(schema), 
+    mode: "onChange",
+    defaultValues: {
+      email: "citizen@test.com",
+      password: "password123"
+    }
+  });
 
   const [showPassword, setShowPassword] = useState(false);
   const [done, setDone] = useState(false);
@@ -55,15 +59,13 @@ export default function Login() {
   const onSubmit = async (data) => {
     setDone(false);
     setError("");
-    await new Promise((res) => setTimeout(res, 1200));
     const apiUrl = `${import.meta.env.VITE_API_URL}/user/login`;
-    console.log("Requesting URL:", apiUrl);
     try {
       const response = await axios.post(apiUrl, data, {
         withCredentials:true
       })
       if(response.data.success) {
-        localStorage.setItem("token", JSON.stringify(response.data.token));
+        // Secure Auth: Token is now handled exclusively via httpOnly cookies
         setUser(response.data.user);
         setDone(true);
         console.log("ok")
@@ -207,30 +209,6 @@ export default function Login() {
                   </Link>
                 </div>
               </form>
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15, duration: 0.6 }}
-            className="rounded-[32px] border border-white/10 bg-white/10 p-6 shadow-[0_40px_100px_rgba(0,0,0,0.18)] backdrop-blur-3xl"
-          >
-            <div className="text-sm uppercase tracking-[0.24em] text-cyan-300 mb-4">
-              Demo Credentials
-            </div>
-            <div className="space-y-4 text-sm text-slate-200">
-              <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
-                <div className="text-slate-400">email</div>
-                <div className="mt-2 font-semibold">nikhil123@gmail.com</div>
-              </div>
-              <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
-                <div className="text-slate-400">password</div>
-                <div className="mt-2 font-semibold">Nikhil@123</div>
-              </div>
-            </div>
-            <div className="mt-6 rounded-3xl border border-amber-400/20 bg-amber-400/10 p-4 text-sm text-amber-100">
-              This is a prototype — use the credentials above to test functionality.
             </div>
           </motion.div>
         </div>

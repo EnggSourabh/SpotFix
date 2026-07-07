@@ -1,68 +1,48 @@
 import axios from 'axios';
 
-async function nominatimReverseGeocode(lat, lng) {
-  const url = `https://nominatim.openstreetmap.org/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&format=json&addressdetails=1&zoom=18`;
-  const resp = await axios.get(url, {
-    timeout: 5000,
-    headers: { 'User-Agent': 'CivicIssueApp/1.0' }
-  });
-  const data = resp.data || {};
-  const a = data.address || {};
+async function fastReverseGeocode(lat, lng) {
+  // Using BigDataCloud's free Client-side Reverse Geocoding API.
+  // It is fast, highly available, and requires ZERO API keys or credentials.
+  // Perfect for hackathons and immediate prototyping.
+  const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`;
+  
+  try {
+    const resp = await axios.get(url, { timeout: 8000 });
+    const data = resp.data;
 
-  // Build city from available components
-  const city = a.city || a.town || a.village || a.county || a.city_district || '';
+    if (data) {
+      // Build a readable address string from the parts
+      const parts = [
+        data.locality,
+        data.city,
+        data.principalSubdivision, // State
+        data.countryName
+      ].filter(Boolean); // removes empty or undefined values
+      
+      // Deduplicate parts (e.g. if locality and city are both "Jaipur")
+      const uniqueParts = [...new Set(parts)];
+      const address = uniqueParts.join(', ');
+      
+      const city = data.city || data.locality || '';
 
-  // Build display name from display_name (most complete)
-  const displayName = data.display_name;
-  if (displayName) {
-    // Remove "India" suffix, trim
-    let clean = displayName.replace(/,?\s*India\s*$/i, '').trim();
-
-    // Deduplicate: if the same name appears consecutively, keep first only
-    const parts = clean.split(',').map(s => s.trim()).filter(Boolean);
-    const deduped = [];
-    for (const p of parts) {
-      if (deduped.length === 0 || p.toLowerCase() !== deduped[deduped.length - 1].toLowerCase()) {
-        deduped.push(p);
-      }
+      return [address, city];
     }
-    clean = deduped.join(', ');
-
-    return [clean, city];
+  } catch (error) {
+    console.error('Error calling location API:', error.message);
   }
-
-  // Fallback: build from address components
-  const road = [a.house_number, a.road].filter(Boolean).join(' ') || '';
-  const area = a.neighbourhood || a.suburb || '';
-  const locality = a.city || a.town || a.village || '';
-  const district = a.state_district || '';
-  const state = a.state || '';
-  const pin = a.postcode || '';
-  const unique = [road, area, locality, district, state, pin].filter(Boolean);
-  const seen = new Set();
-  const filtered = unique.filter(p => {
-    const key = p.toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-
-  if (filtered.length > 0) {
-    return [filtered.join(', '), city];
-  }
-
   return null;
 }
 
 export async function reverseGeocode(lat, lng) {
   try {
-    const result = await nominatimReverseGeocode(lat, lng);
+    const result = await fastReverseGeocode(lat, lng);
     if (result) return result;
   } catch (err) {
-    console.warn('Nominatim reverseGeocode failed:', err.message);
+    console.warn('ReverseGeocode failed:', err.message);
   }
 
-  return `Lat:${lat},Lng:${lng}`;
+  // Absolute fallback if everything fails
+  return `Lat:${lat}, Lng:${lng}`;
 }
 
 export default { reverseGeocode };

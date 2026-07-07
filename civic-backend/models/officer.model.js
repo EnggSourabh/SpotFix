@@ -8,6 +8,11 @@ const officerSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  role: {
+    type: String,
+    enum: ['officer', 'admin'],
+    default: 'officer',
+  },
   department: {
     type: String,
     required: true, 
@@ -15,7 +20,7 @@ const officerSchema = new mongoose.Schema({
   email: {
     type: String,
     required: true,
-    
+    unique: true,
   },
   password:{
 type:String,

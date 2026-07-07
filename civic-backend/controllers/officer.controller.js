@@ -3,7 +3,6 @@ import { Officer } from "../models/officer.model.js";
 export const createofficer = async (req, res) => {
   try {
     const { name, department, email, phone, address, lat, lon ,city,password} = req.body;
- console.log(name)
     // Validate required fields
     if (!name || !department || !email || !phone || !address || !lat || !lon) {
       return res.status(400).json({
@@ -65,24 +64,15 @@ export const createofficer = async (req, res) => {
 export const officerlogin = async(req,res) => {
     try {
        let { email, password } = req.body;
-    console.log(email);
-    console.log(password);
-    email=email.trim()
-     password=password.trim()
-    console.log(password);
+    email=email.trim();
+    password=password.trim();
         if (!email || !password) {
             return res.status(400).json({ error: "All fields are required" });
         }
-        const user = await Officer.findOne({email})
-      
-        
-        console.log(user)
-        
-        // Check if user exists
+        const user = await Officer.findOne({email});
         if (!user) {
             return res.status(400).json({ error: "Invalid credentials" });
         }
-        
         const isMatch = await user.comparePassword(password);
         if (!isMatch) {
             return res.status(400).json({ error: "Invalid credentials" });
@@ -91,10 +81,12 @@ export const officerlogin = async(req,res) => {
         if (!token) {
             return res.status(500).json({ error: "Token generation failed" });
         }
-        console.log(token)
+        const isProduction = process.env.NODE_ENV === 'production';
         res.cookie("token2", token, { 
             httpOnly: true,
-            sameSite: "lax",
+            secure: isProduction,
+            sameSite: isProduction ? "none" : "lax",
+            maxAge: 24 * 60 * 60 * 1000, // 1 day
         });
         res.status(200).json({ officer:user, token, message: "officer logged in successfully", success: true });
     } catch (error) {

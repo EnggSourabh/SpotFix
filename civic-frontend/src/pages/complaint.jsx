@@ -83,7 +83,6 @@ export default function ComplaintForm() {
         {
           withCredentials: true,
           headers: {
-            Authorization: `Bearer ${JSON.parse(localStorage.getItem('token'))}`,
             "Content-Type": "multipart/form-data",
           },
         }
@@ -133,41 +132,61 @@ export default function ComplaintForm() {
       setMessage({ type: 'error', text: 'Geolocation is not supported in this browser.' });
       return;
     }
-    
     setGeolocating(true);
+    setMessage(null);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const lat = pos.coords.latitude;
         const lng = pos.coords.longitude;
+        // Show coords immediately, address loads in background
         setLatLng({ lat, lng });
-
+        setGeolocating(false);
+        setAddress('Fetching address...');
         try {
-          const res = await axios.get(`${import.meta.env.VITE_API_URL}/map/address?lat=${lat}&lng=${lng}`, {
-            withCredentials: true,
-            headers: {
-              Authorization: `Bearer ${JSON.parse(localStorage.getItem('token'))}`
-            }
-          });
-          
-          if (res.status === 200) {
-            const data = await res.data;
-            setAddress(data.address || data.formatted_address || '');
-          } else {
-            setAddress('');
-          }
+          const res = await axios.get(
+            `${import.meta.env.VITE_API_URL}/map/address?lat=${lat}&lng=${lng}`,
+            { timeout: 15000 }
+          );
+          setAddress(res.data.address || '');
         } catch (err) {
           console.error('Reverse geocode error', err);
           setAddress('');
         }
+      },
+      async (err) => {
+        // Fallback to IP-based location if GPS fails
+        try {
+          setMessage({ type: 'info', text: 'Browser location failed, trying IP-based location...' });
+          const ipRes = await axios.get('https://ipapi.co/json/');
+          if (ipRes.data && ipRes.data.latitude && ipRes.data.longitude) {
+            const lat = ipRes.data.latitude;
+            const lng = ipRes.data.longitude;
+            setLatLng({ lat, lng });
+            setGeolocating(false);
+            setAddress('Fetching address from IP...');
+            
+            const res = await axios.get(
+              `${import.meta.env.VITE_API_URL}/map/address?lat=${lat}&lng=${lng}`,
+              { timeout: 15000 }
+            );
+            setAddress(res.data?.address || `${ipRes.data.city}, ${ipRes.data.region}`);
+            setMessage({ type: 'success', text: 'Location detected via IP successfully.' });
+            return;
+          }
+        } catch (ipErr) {
+          console.warn('IP fallback failed', ipErr);
+        }
 
         setGeolocating(false);
+        if (err.code === 1) {
+          setMessage({ type: 'error', text: 'Location permission denied. Please allow location access in your browser settings.' });
+        } else if (err.code === 2) {
+          setMessage({ type: 'error', text: 'Location unavailable (No GPS hardware). Please enter manually.' });
+        } else {
+          setMessage({ type: 'error', text: 'Location request timed out. Please try again.' });
+        }
       },
-      (err) => {
-        console.error('Geo error', err);
-        setMessage({ type: 'error', text: 'Could not get location. Please allow location access or enter manually.' });
-        setGeolocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { timeout: 8000, maximumAge: 60000 }
     );
   }
 
@@ -203,7 +222,6 @@ export default function ComplaintForm() {
         {
           withCredentials: true,
           headers: {
-            Authorization: `Bearer ${JSON.parse(localStorage.getItem('token'))}`,
             "Content-Type": "multipart/form-data",
           },
         }

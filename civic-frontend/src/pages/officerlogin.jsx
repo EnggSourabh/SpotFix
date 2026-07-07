@@ -48,7 +48,14 @@ export default function OfficerLogin() {
     handleSubmit,
     formState: { errors, isSubmitting, isValid },
     reset,
-  } = useForm({ resolver: zodResolver(schema), mode: "onChange" });
+  } = useForm({ 
+    resolver: zodResolver(schema), 
+    mode: "onChange",
+    defaultValues: {
+      email: "officer@test.com",
+      password: "password123"
+    }
+  });
 
   const [showPassword, setShowPassword] = useState(false);
   const [done, setDone] = useState(false);
@@ -57,15 +64,13 @@ export default function OfficerLogin() {
   const onSubmit = async (data) => {
     setDone(false);
     setError("");
-    await new Promise((res) => setTimeout(res, 1200));
     const apiUrl = `${import.meta.env.VITE_API_URL}/officer/login`;
-    console.log("Requesting URL:", apiUrl);
     try {
       const response = await axios.post(apiUrl, data, {
         withCredentials:true
       })
       if(response.data.success) {
-        localStorage.setItem("token2", JSON.stringify(response.data.token));
+        // Secure Auth: Token is now handled exclusively via httpOnly cookies
         setofficer(response.data.officer);
         setDone(true);
         console.log("ok")
@@ -209,30 +214,6 @@ export default function OfficerLogin() {
                   </Link>
                 </div>
               </form>
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15, duration: 0.6 }}
-            className="rounded-[32px] border border-white/10 bg-white/10 p-6 shadow-[0_40px_100px_rgba(0,0,0,0.18)] backdrop-blur-3xl"
-          >
-            <div className="text-sm uppercase tracking-[0.24em] text-cyan-300 mb-4">
-              Demo Credentials
-            </div>
-            <div className="space-y-4 text-sm text-slate-200">
-              <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
-                <div className="text-slate-400">email</div>
-                <div className="mt-2 font-semibold">nikhill123@gmail.com</div>
-              </div>
-              <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
-                <div className="text-slate-400">password</div>
-                <div className="mt-2 font-semibold">Nikhil@123</div>
-              </div>
-            </div>
-            <div className="mt-6 rounded-3xl border border-amber-400/20 bg-amber-400/10 p-4 text-sm text-amber-100">
-              This is a prototype — use the credentials above to test functionality.
             </div>
           </motion.div>
         </div>

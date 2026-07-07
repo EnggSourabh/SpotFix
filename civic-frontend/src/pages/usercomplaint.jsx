@@ -79,10 +79,7 @@ export const UserComplaintpage = () => {
     
     try {
       axios.get(`${import.meta.env.VITE_API_URL}/complaint/usercomplaint/?id=${data.user._id}`, {
-        withCredentials: true,
-        headers: {
-          Authorization: `Bearer ${JSON.parse(localStorage.getItem('token'))}`
-        }
+        withCredentials: true
       }).then((response) => {
         setComplaints(response.data.complaint);
         calculateStats(response.data.complaint);
@@ -108,10 +105,7 @@ export const UserComplaintpage = () => {
     setDeleting(complaintId);
     try {
       await axios.delete(`${import.meta.env.VITE_API_URL}/complaint/delete/${complaintId}`, {
-        withCredentials: true,
-        headers: {
-          Authorization: `Bearer ${JSON.parse(localStorage.getItem('token'))}`
-        }
+        withCredentials: true
       });
       setComplaints(prev => prev.filter(c => c._id !== complaintId));
       calculateStats(complaints.filter(c => c._id !== complaintId));

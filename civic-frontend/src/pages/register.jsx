@@ -47,6 +47,7 @@ const schema = z.object({
 
 
 
+// ─── Field defined at module scope — prevents remount on every keystroke ───
 const Field = ({ label, icon: Icon, children, error }) => (
   <div className="space-y-1">
     <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-200">
@@ -65,8 +66,8 @@ const Field = ({ label, icon: Icon, children, error }) => (
 );
 
 const PasswordStrength = ({ value = "" }) => {
-  const score = useMemo(() => (value ? zxcvbn(value).score : 0), [value]); // 0..4
-  const labels = ["Very weak", "Weak", "Fair", "Strong", "Very strong"]; // map score
+  const score = useMemo(() => (value ? zxcvbn(value).score : 0), [value]);
+  const labels = ["Very weak", "Weak", "Fair", "Strong", "Very strong"];
   return (
     <div className="mt-2">
       <div className="grid grid-cols-4 gap-1 h-1.5">
@@ -99,28 +100,25 @@ export default function Register() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
 
   const passwordValue = watch("password") || "";
 
   const onSubmit = async (data) => {
     setDone(false);
-    
-    await new Promise((res) => setTimeout(res, 1200));
+    setError("");
     console.log("Registered:", data);
   try {
     const response = await axios.post(`${ import.meta.env.VITE_API_URL}/user/register`, data,{
         withCredentials:true,
-       
     });
-    console.log("Registration successful:", response.data);
     if(response.data.success){
+        setDone(true);
         navigate("/login");
-
     }
-  } catch (error) {
-    console.error("Registration failed:", error);
+  } catch (err) {
+    setError(err.response?.data?.error || err.message || "Registration failed. Please try again.");
   }
-    setDone(true);
     reset({ name: data.name, email: data.email, phone: data.phone, password: "" });
   };
 
@@ -175,7 +173,7 @@ export default function Register() {
                     type="text"
                     autoComplete="name"
                     className="w-full pl-10 pr-3 h-12 rounded-3xl border border-white/10 bg-white/10 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
-                    placeholder="Dheeraj Patel"
+                    placeholder="Sourabh Meena"
                     {...register("name")}
                   />
                 </Field>
@@ -185,7 +183,7 @@ export default function Register() {
                     type="email"
                     autoComplete="email"
                     className="w-full pl-10 pr-3 h-12 rounded-3xl border border-white/10 bg-white/10 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
-                    placeholder="you@example.com"
+                    placeholder="workforsourabhme@gmail.com"
                     {...register("email")}
                   />
                 </Field>
@@ -197,7 +195,7 @@ export default function Register() {
                     pattern="^[+]?\d{10,15}$"
                     autoComplete="tel"
                     className="w-full pl-10 pr-3 h-12 rounded-3xl border border-white/10 bg-white/10 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
-                    placeholder="+919876543210"
+                    placeholder="8319238099"
                     {...register("phone")}
                   />
                 </Field>
@@ -243,6 +241,16 @@ export default function Register() {
                   )}
                 </motion.button>
 
+                {error && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="rounded-3xl bg-red-500/10 border border-red-400/20 px-4 py-3 text-sm text-red-200"
+                  >
+                    {error}
+                  </motion.div>
+                )}
+
                 {done && (
                   <motion.div
                     initial={{ opacity: 0, y: 6 }}
@@ -279,11 +287,11 @@ export default function Register() {
             <div className="space-y-4 text-sm text-slate-200">
               <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
                 <div className="text-slate-400">email</div>
-                <div className="mt-2 font-semibold">nikhil123@gmail.com</div>
+                <div className="mt-2 font-semibold">citizen@test.com</div>
               </div>
               <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
                 <div className="text-slate-400">password</div>
-                <div className="mt-2 font-semibold">Nikhil@123</div>
+                <div className="mt-2 font-semibold">password123</div>
               </div>
             </div>
             <div className="mt-6 rounded-3xl border border-amber-400/20 bg-amber-400/10 p-4 text-sm text-amber-100">

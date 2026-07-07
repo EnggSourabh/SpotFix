@@ -32,10 +32,7 @@ export const Complaintpage = () => {
     
     try {
       axios.get(`${import.meta.env.VITE_API_URL}/complaint/allcomplaint/?id=${data.officer._id}`, {
-        withCredentials: true,
-        headers: {
-          Authorization: `Bearer ${JSON.parse(localStorage.getItem('token2'))}`
-        }
+        withCredentials: true
       }).then((response) => {
         setComplaints(response.data.complaint);
         calculateStats(response.data.complaint);
@@ -126,10 +123,7 @@ export const Complaintpage = () => {
       const response = await axios.get(
         `${import.meta.env.VITE_API_URL}/worker/getallworker?lat=${complaint.location.lat}&lon=${complaint.location.lon}&department=${complaint.department}`,
         {
-          withCredentials: true,
-          headers: {
-            Authorization: `Bearer ${JSON.parse(localStorage.getItem('token2'))}`
-          }
+          withCredentials: true
         }
       );
       
@@ -152,10 +146,7 @@ export const Complaintpage = () => {
           worker: workerId
         },
         {
-          withCredentials: true,
-          headers: {
-            Authorization: `Bearer ${JSON.parse(localStorage.getItem('token2'))}`
-          }
+          withCredentials: true
         }
       );
       
@@ -376,8 +367,8 @@ export const Complaintpage = () => {
                     {/* Image Section */}
                     <div className="h-40 overflow-hidden relative">
                       <img 
-                        src={complaint.media} 
-                        alt={complaint.problem_type}
+                        src={complaint.media || "https://placehold.co/600x400/1e293b/94a3b8?text=No+Image+Available"} 
+                        alt={complaint.problem_type || "Complaint"}
                         className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
@@ -389,7 +380,7 @@ export const Complaintpage = () => {
                     
                     {/* Content Section */}
                     <div className="p-4">
-                      <h2 className="text-lg font-bold text-gray-100 mb-1 line-clamp-1">{complaint.title || "Untitled Complaint"}</h2>
+                      <h2 className="text-lg font-bold text-gray-100 mb-1 line-clamp-1">{complaint.name || complaint.title || "Untitled Complaint"}</h2>
                       <p className="text-gray-400 text-xs mb-3 flex items-center">
                         📍 {complaint.address}
                       </p>
@@ -410,7 +401,7 @@ export const Complaintpage = () => {
                         </div>
                         <div className="bg-white/5 rounded-lg p-2 border border-white/10">
                           <p className="text-xs text-gray-500">Department</p>
-                          <p className="text-xs font-semibold text-gray-300 capitalize">{complaint.department.replace('_', ' ')}</p>
+                          <p className="text-xs font-semibold text-gray-300 capitalize">{(complaint.department || 'general').replace('_', ' ')}</p>
                         </div>
                       </div>
                       

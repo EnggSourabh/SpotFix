@@ -126,7 +126,13 @@ export const createcomplaint = async(req,res) => {
 export const allcomplaint = async(req,res) => {
     try {
         const id = req.query.id;
-        const complaint = await Complaint.find({officer:id});
+        // Fetch complaints assigned to this officer AND unassigned complaints (so they can review them)
+        const complaint = await Complaint.find({
+            $or: [
+                { officer: id },
+                { officer: null }
+            ]
+        });
         res.status(200).json({complaint,message:"complaint"});
     } catch (error) {
         res.status(500).json({message:"error"});

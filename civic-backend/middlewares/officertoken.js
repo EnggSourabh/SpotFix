@@ -3,8 +3,8 @@ import jwt from "jsonwebtoken";
 
 
 export const verifyToken2 = (req, res, next) => {
-    const token = req.cookies.token2 || req.headers.authorization?.split(" ")[1];
-    console.log(token);
+    // Strictly rely on httpOnly cookie for XSS protection
+    const token = req.cookies.token2;
     if (!token) {
         return res.status(401).json({ error: "No token provided" });
     }
